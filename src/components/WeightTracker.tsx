@@ -20,6 +20,7 @@ interface WeightTrackerProps {
   ticketsFromWeight: number;
   rewardedThresholds: number[];
   weights: WeightEntry[];
+  readOnly?: boolean;
   onOpenWeightModal: () => void;
   onEditWeight: (entry: WeightEntry) => void;
   onUpdateTargets: (startingWeight: number, goalWeight: number | null) => void;
@@ -40,6 +41,7 @@ export const WeightTracker: React.FC<WeightTrackerProps> = ({
   ticketsFromWeight,
   rewardedThresholds,
   weights,
+  readOnly = false,
   onOpenWeightModal,
   onEditWeight,
   onUpdateTargets,
@@ -160,28 +162,30 @@ export const WeightTracker: React.FC<WeightTrackerProps> = ({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleOpenEdit}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
-            {startingWeight === null ? 'Set Targets' : 'Targets'}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenWeightModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            Log Weight
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleOpenEdit}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
+              {startingWeight === null ? 'Set Targets' : 'Targets'}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenWeightModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Log Weight
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Inline Target Editor */}
-      {editingTargets && (
+      {!readOnly && editingTargets && (
         <form
           onSubmit={handleSaveTargets}
           className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-end gap-3"
@@ -310,14 +314,16 @@ export const WeightTracker: React.FC<WeightTrackerProps> = ({
                 ? `Log your current weight to track your curve toward ${goalWeight.toFixed(1)} kg.`
                 : 'Log your current weight and set your starting weight to earn spin tickets.'}
             </p>
-            <button
-              type="button"
-              onClick={onOpenWeightModal}
-              className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              Log First Weight
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={onOpenWeightModal}
+                className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                Log First Weight
+              </button>
+            )}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -428,24 +434,26 @@ export const WeightTracker: React.FC<WeightTrackerProps> = ({
                       <p className="text-xs text-slate-500 truncate mt-0.5">{entry.note}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onEditWeight(entry)}
-                      aria-label={`Edit weight entry from ${entry.date}`}
-                      className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteWeight(entry.id)}
-                      aria-label={`Delete weight entry from ${entry.date}`}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                  {!readOnly && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onEditWeight(entry)}
+                        aria-label={`Edit weight entry from ${entry.date}`}
+                        className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteWeight(entry.id)}
+                        aria-label={`Delete weight entry from ${entry.date}`}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}

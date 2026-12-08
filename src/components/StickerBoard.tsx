@@ -28,6 +28,7 @@ interface StickerBoardProps {
   totalStickers: number;
   justCompletedCard: boolean;
   stickerLogs: StickerLogEntry[];
+  readOnly?: boolean;
   onOpenStickerModal: () => void;
   onOpenImportModal: () => void;
   onQuickAddStickers: (date: string, count: number, note: string) => void;
@@ -76,6 +77,7 @@ export const StickerBoard: React.FC<StickerBoardProps> = ({
   totalStickers,
   justCompletedCard,
   stickerLogs,
+  readOnly = false,
   onOpenStickerModal,
   onOpenImportModal,
   onQuickAddStickers,
@@ -178,24 +180,26 @@ export const StickerBoard: React.FC<StickerBoardProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenImportModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
-            Import Excel
-          </button>
-          <button
-            type="button"
-            onClick={onOpenStickerModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            Log Stickers
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenImportModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
+              Import Excel
+            </button>
+            <button
+              type="button"
+              onClick={onOpenStickerModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Log Stickers
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Slim Progress Meter */}
@@ -236,8 +240,11 @@ export const StickerBoard: React.FC<StickerBoardProps> = ({
               <button
                 key={slotNumber}
                 type="button"
-                onClick={onOpenStickerModal}
-                className={`relative aspect-square rounded-xl flex flex-col items-center justify-center p-1.5 transition-all duration-200 select-none cursor-pointer ${
+                disabled={readOnly}
+                onClick={readOnly ? undefined : onOpenStickerModal}
+                className={`relative aspect-square rounded-xl flex flex-col items-center justify-center p-1.5 transition-all duration-200 select-none ${
+                  readOnly ? 'cursor-default' : 'cursor-pointer'
+                } ${
                   isNextSlot
                     ? 'bg-emerald-50/40 border border-dashed border-emerald-400 text-emerald-600 hover:bg-emerald-50'
                     : isMilestoneSlot
@@ -245,9 +252,11 @@ export const StickerBoard: React.FC<StickerBoardProps> = ({
                       : 'bg-slate-50 border border-dashed border-slate-200 text-slate-300 hover:border-slate-300 hover:text-slate-400'
                 }`}
                 title={
-                  isMilestoneSlot
-                    ? 'Slot 15: Click to add stickers & unlock +1 Reward Wheel Spin'
-                    : `Slot ${slotNumber}: Click to choose date & number of stickers`
+                  readOnly
+                    ? `Slot ${slotNumber}`
+                    : isMilestoneSlot
+                      ? 'Slot 15: Click to add stickers & unlock +1 Reward Wheel Spin'
+                      : `Slot ${slotNumber}: Click to choose date & number of stickers`
                 }
               >
                 <span className="absolute top-1 left-1.5 text-[10px] font-mono-num leading-none text-slate-400">
@@ -313,97 +322,99 @@ export const StickerBoard: React.FC<StickerBoardProps> = ({
         })}
       </div>
 
-      {/* Inline Add Stickers by Date & Count */}
-      <form
-        onSubmit={handleQuickSubmit}
-        className="pt-4 border-t border-slate-100 space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-700">
-            Add Stickers by Date
-          </span>
-          <span className="text-xs text-slate-500">
-            Choose a date and number of stickers for that day
-          </span>
-        </div>
-
-        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
-          {/* Date Picker */}
-          <input
-            type="date"
-            required
-            aria-label="Sticker date"
-            value={quickDate}
-            onChange={(e) => setQuickDate(e.target.value)}
-            className="px-3 py-2 text-sm font-mono-num bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white shrink-0"
-          />
-
-          {/* Daily Sticker Count Selector */}
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0">
-            {[1, 2, 3, 4].map((num) => (
-              <button
-                key={num}
-                type="button"
-                onClick={() => setQuickCount(num)}
-                className={`px-2.5 py-1 text-xs font-mono-num font-semibold rounded-lg transition-colors cursor-pointer ${
-                  quickCount === num
-                    ? 'bg-white text-emerald-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {num}
-              </button>
-            ))}
-            <div className="flex items-center border-l border-slate-200 pl-1 ml-0.5">
-              <button
-                type="button"
-                aria-label="Decrease sticker count"
-                onClick={() => setQuickCount((c) => Math.max(1, c - 1))}
-                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
-              >
-                <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <input
-                type="number"
-                min={1}
-                max={20}
-                aria-label="Stickers per day"
-                value={quickCount}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  setQuickCount(Number.isFinite(val) ? Math.min(20, Math.max(1, val)) : 1);
-                }}
-                className="w-10 text-center text-xs font-mono-num font-bold bg-transparent text-slate-900 focus:outline-none"
-              />
-              <button
-                type="button"
-                aria-label="Increase sticker count"
-                onClick={() => setQuickCount((c) => Math.min(20, c + 1))}
-                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            </div>
+      {/* Inline Add Stickers by Date & Count (Owner only) */}
+      {!readOnly && (
+        <form
+          onSubmit={handleQuickSubmit}
+          className="pt-4 border-t border-slate-100 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-700">
+              Add Stickers by Date
+            </span>
+            <span className="text-xs text-slate-500">
+              Choose a date and number of stickers for that day
+            </span>
           </div>
 
-          {/* Note */}
-          <input
-            type="text"
-            value={quickNote}
-            onChange={(e) => setQuickNote(e.target.value)}
-            placeholder="Note (optional)..."
-            className="flex-1 min-w-[140px] px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white"
-          />
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+            {/* Date Picker */}
+            <input
+              type="date"
+              required
+              aria-label="Sticker date"
+              value={quickDate}
+              onChange={(e) => setQuickDate(e.target.value)}
+              className="px-3 py-2 text-sm font-mono-num bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white shrink-0"
+            />
 
-          {/* Submit */}
-          <button
-            type="submit"
-            className="px-4 py-2 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer font-mono-num"
-          >
-            +{quickCount} {quickCount === 1 ? 'Sticker' : 'Stickers'}
-          </button>
-        </div>
-      </form>
+            {/* Daily Sticker Count Selector */}
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0">
+              {[1, 2, 3, 4].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setQuickCount(num)}
+                  className={`px-2.5 py-1 text-xs font-mono-num font-semibold rounded-lg transition-colors cursor-pointer ${
+                    quickCount === num
+                      ? 'bg-white text-emerald-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {num}
+                </button>
+              ))}
+              <div className="flex items-center border-l border-slate-200 pl-1 ml-0.5">
+                <button
+                  type="button"
+                  aria-label="Decrease sticker count"
+                  onClick={() => setQuickCount((c) => Math.max(1, c - 1))}
+                  className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  aria-label="Stickers per day"
+                  value={quickCount}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    setQuickCount(Number.isFinite(val) ? Math.min(20, Math.max(1, val)) : 1);
+                  }}
+                  className="w-10 text-center text-xs font-mono-num font-bold bg-transparent text-slate-900 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label="Increase sticker count"
+                  onClick={() => setQuickCount((c) => Math.min(20, c + 1))}
+                  className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Note */}
+            <input
+              type="text"
+              value={quickNote}
+              onChange={(e) => setQuickNote(e.target.value)}
+              placeholder="Note (optional)..."
+              className="flex-1 min-w-[140px] px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white"
+            />
+
+            {/* Submit */}
+            <button
+              type="submit"
+              className="px-4 py-2 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer font-mono-num"
+            >
+              +{quickCount} {quickCount === 1 ? 'Sticker' : 'Stickers'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Sticker History Grouped by Date */}
       <div className="pt-4 border-t border-slate-100 space-y-3">
@@ -421,16 +432,20 @@ export const StickerBoard: React.FC<StickerBoardProps> = ({
           <div className="py-8 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
             <p className="text-sm text-slate-600 font-medium">No stickers logged yet</p>
             <p className="text-xs text-slate-500 mt-1">
-              Pick a date and number of stickers above to claim your first stamp.
+              {readOnly
+                ? 'The board owner has not logged any stickers yet.'
+                : 'Pick a date and number of stickers above to claim your first stamp.'}
             </p>
-            <button
-              type="button"
-              onClick={onOpenStickerModal}
-              className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              Log First Stickers
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={onOpenStickerModal}
+                className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                Log First Stickers
+              </button>
+            )}
           </div>
         ) : (
           <div className="max-h-72 overflow-y-auto space-y-3.5 pr-1">
@@ -466,14 +481,16 @@ export const StickerBoard: React.FC<StickerBoardProps> = ({
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => onDeleteStickerLog(entry.id)}
-                        aria-label={`Delete sticker log on ${entry.date}`}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteStickerLog(entry.id)}
+                          aria-label={`Delete sticker log on ${entry.date}`}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

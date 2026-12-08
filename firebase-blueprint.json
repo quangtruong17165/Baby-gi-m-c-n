@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "SharedSpace": {
+      "title": "SharedSpace",
+      "description": "A 4-digit PIN-keyed shared weight-loss and sticker board dataset synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Verified Firebase Auth UID of the space owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayLabel": {
+          "type": "string",
+          "description": "Friendly non-PII label for the shared journey.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "hasOwnerEditPin": {
+          "type": "boolean",
+          "description": "Whether an additional 4-digit Owner Edit PIN lock is configured in the private subcollection."
+        },
+        "journey": {
+          "type": "object",
+          "description": "Complete FitSpin JourneyState snapshot containing stickers, weights, wheel rewards, won prizes, and spin history."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the shared space was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the shared space was last updated."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "displayLabel",
+        "hasOwnerEditPin",
+        "journey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OwnerLock": {
+      "title": "OwnerLock",
+      "description": "Private owner-only document storing the hashed Owner Edit PIN for a shared space.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Verified Firebase Auth UID matching the parent SharedSpace ownerUid.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "editPinHash": {
+          "type": "string",
+          "description": "SHA-256 hex digest of shareKey + Owner Edit PIN.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the Owner Edit PIN hash was updated."
+        }
+      },
+      "required": ["ownerUid", "editPinHash", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/sharedSpaces/{shareKey}": {
+      "schema": {
+        "$ref": "#/entities/SharedSpace"
+      },
+      "description": "Publicly-readable-by-exact-hashed-PIN-only journey document; strictly owner-writable and non-listable."
+    },
+    "/sharedSpaces/{shareKey}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/OwnerLock"
+      },
+      "description": "Strictly owner-private document holding the hashed Owner Edit PIN."
+    }
+  }
+}

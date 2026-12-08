@@ -69,3 +69,17 @@ export interface CelebrationEvent {
   subtitle: string;
   spinsEarned?: number;
 }
+
+export type AccessMode = 'locked' | 'viewer' | 'owner';
+
+export type StorageSyncMode = 'cloud' | 'local';
+
+export interface SharedSpaceMetadata {
+  shareKey: string;
+  displayLabel: string;
+  ownerUid: string | null;
+  hasOwnerEditPin: boolean;
+  source: StorageSyncMode;
+  updatedAtIso?: string;
+}
+

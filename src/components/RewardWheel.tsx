@@ -11,6 +11,7 @@ interface RewardWheelProps {
   spinsUsed: number;
   totalStickers: number;
   soundEnabled: boolean;
+  readOnly?: boolean;
   onToggleSound: () => void;
   onConsumeSpin: () => void;
   onWinReward: (reward: RewardItem) => void;
@@ -39,6 +40,7 @@ export const RewardWheel: React.FC<RewardWheelProps> = ({
   spinsUsed,
   totalStickers,
   soundEnabled,
+  readOnly = false,
   onToggleSound,
   onConsumeSpin,
   onWinReward,
@@ -174,7 +176,7 @@ export const RewardWheel: React.FC<RewardWheelProps> = ({
   }, []);
 
   const handleSpin = () => {
-    if (isSpinning || availableSpins <= 0 || activeRewards.length === 0) return;
+    if (readOnly || isSpinning || availableSpins <= 0 || activeRewards.length === 0) return;
 
     onConsumeSpin();
     setIsSpinning(true);
@@ -232,7 +234,7 @@ export const RewardWheel: React.FC<RewardWheelProps> = ({
     animFrameRef.current = requestAnimationFrame(animate);
   };
 
-  const canSpin = !isSpinning && availableSpins > 0 && activeRewards.length > 0;
+  const canSpin = !readOnly && !isSpinning && availableSpins > 0 && activeRewards.length > 0;
 
   return (
     <section
@@ -330,9 +332,11 @@ export const RewardWheel: React.FC<RewardWheelProps> = ({
             />
             {isSpinning
               ? 'Spinning...'
-              : availableSpins > 0
-                ? 'SPIN THE WHEEL'
-                : 'No Spins Available'}
+              : readOnly
+                ? 'Viewer Mode (Spin Locked)'
+                : availableSpins > 0
+                  ? 'SPIN THE WHEEL'
+                  : 'No Spins Available'}
           </button>
 
           {spinsUsed > ticketsFromStickers + ticketsFromWeight ? (

@@ -7,6 +7,7 @@ interface RewardManagerProps {
   rewards: RewardItem[];
   wonRewards: WonReward[];
   spinHistory: SpinTicketEvent[];
+  readOnly?: boolean;
   onAddReward: (title: string, color: string) => void;
   onUpdateReward: (id: string, updates: Partial<Pick<RewardItem, 'title' | 'color' | 'active'>>) => void;
   onDeleteReward: (id: string) => void;
@@ -48,6 +49,7 @@ export const RewardManager: React.FC<RewardManagerProps> = ({
   rewards,
   wonRewards,
   spinHistory,
+  readOnly = false,
   onAddReward,
   onUpdateReward,
   onDeleteReward,
@@ -118,44 +120,46 @@ export const RewardManager: React.FC<RewardManagerProps> = ({
           </p>
         </div>
 
-        {/* Add New Reward Form */}
-        <form onSubmit={handleAdd} className="space-y-2.5">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Add custom prize (e.g., 1 ly trà sữa ít đường)..."
-              maxLength={60}
-              className="flex-1 min-w-0 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white"
-            />
-            <button
-              type="submit"
-              disabled={!newTitle.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              Add
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">Color:</span>
-            <div className="flex items-center gap-1.5">
-              {WHEEL_PALETTE.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  onClick={() => setNewColor(hex)}
-                  aria-label={`Select color ${hex}`}
-                  className={`w-5 h-5 rounded-full transition-transform cursor-pointer ${
-                    newColor === hex ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
+        {/* Add New Reward Form (Owner only) */}
+        {!readOnly && (
+          <form onSubmit={handleAdd} className="space-y-2.5">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Add custom prize (e.g., 1 ly trà sữa ít đường)..."
+                maxLength={60}
+                className="flex-1 min-w-0 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white"
+              />
+              <button
+                type="submit"
+                disabled={!newTitle.trim()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Add
+              </button>
             </div>
-          </div>
-        </form>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500">Color:</span>
+              <div className="flex items-center gap-1.5">
+                {WHEEL_PALETTE.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => setNewColor(hex)}
+                    aria-label={`Select color ${hex}`}
+                    className={`w-5 h-5 rounded-full transition-transform cursor-pointer ${
+                      newColor === hex ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+            </div>
+          </form>
+        )}
 
         {/* Reward Table */}
         {rewards.length === 0 ? (
@@ -172,21 +176,22 @@ export const RewardManager: React.FC<RewardManagerProps> = ({
                 <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
                   <th className="py-2 pr-2 w-10">Active</th>
                   <th className="py-2 px-2">Reward Name</th>
-                  <th className="py-2 pl-2 text-right w-20">Actions</th>
+                  {!readOnly && <th className="py-2 pl-2 text-right w-20">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
                 {rewards.map((item) => {
-                  const isEditing = editingId === item.id;
+                  const isEditing = !readOnly && editingId === item.id;
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-2.5 pr-2 align-middle">
                         <input
                           type="checkbox"
                           checked={item.active}
+                          disabled={readOnly}
                           onChange={(e) => onUpdateReward(item.id, { active: e.target.checked })}
                           aria-label={`Toggle ${item.title} on wheel`}
-                          className="w-4 h-4 rounded accent-emerald-600 cursor-pointer"
+                          className="w-4 h-4 rounded accent-emerald-600 cursor-pointer disabled:cursor-default"
                         />
                       </td>
                       <td className="py-2.5 px-2 align-middle">
@@ -232,47 +237,49 @@ export const RewardManager: React.FC<RewardManagerProps> = ({
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 pl-2 text-right align-middle whitespace-nowrap">
-                        {isEditing ? (
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => saveEdit(item.id)}
-                              aria-label="Save reward edit"
-                              className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
-                            >
-                              <Check className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingId(null)}
-                              aria-label="Cancel reward edit"
-                              className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-lg cursor-pointer"
-                            >
-                              <X className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => startEdit(item)}
-                              aria-label={`Edit ${item.title}`}
-                              className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteReward(item.id)}
-                              aria-label={`Delete ${item.title}`}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
-                          </div>
-                        )}
-                      </td>
+                      {!readOnly && (
+                        <td className="py-2.5 pl-2 text-right align-middle whitespace-nowrap">
+                          {isEditing ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => saveEdit(item.id)}
+                                aria-label="Save reward edit"
+                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
+                              >
+                                <Check className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingId(null)}
+                                aria-label="Cancel reward edit"
+                                className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-lg cursor-pointer"
+                              >
+                                <X className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => startEdit(item)}
+                                aria-label={`Edit ${item.title}`}
+                                className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteReward(item.id)}
+                                aria-label={`Delete ${item.title}`}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -343,12 +350,17 @@ export const RewardManager: React.FC<RewardManagerProps> = ({
                 key={won.id}
                 className="py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 px-2 -mx-2 rounded-lg transition-colors"
               >
-                <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                <label
+                  className={`flex items-center gap-3 min-w-0 flex-1 ${
+                    readOnly ? 'cursor-default' : 'cursor-pointer'
+                  }`}
+                >
                   <input
                     type="checkbox"
                     checked={won.claimed}
+                    disabled={readOnly}
                     onChange={() => onToggleWonClaimed(won.id)}
-                    className="w-4 h-4 rounded accent-emerald-600 shrink-0 cursor-pointer"
+                    className="w-4 h-4 rounded accent-emerald-600 shrink-0 cursor-pointer disabled:cursor-default"
                   />
                   <span
                     className="w-2.5 h-2.5 rounded-sm shrink-0"
@@ -373,14 +385,16 @@ export const RewardManager: React.FC<RewardManagerProps> = ({
                   </div>
                 </label>
 
-                <button
-                  type="button"
-                  onClick={() => onDeleteWonReward(won.id)}
-                  aria-label={`Remove ${won.title} from history`}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors shrink-0 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteWonReward(won.id)}
+                    aria-label={`Remove ${won.title} from history`}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             ))}
           </div>

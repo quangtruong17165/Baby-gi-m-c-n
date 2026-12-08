@@ -1,0 +1,212 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 64-char SHA-256 hex digest derived from the 4-digit Share PIN
+    function isValidShareKey(shareKey) {
+      return shareKey is string
+        && shareKey.size() == 64
+        && shareKey.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidPrivateDocId(docId) {
+      return docId == 'ownerLock';
+    }
+
+    function isParentOwner(shareKey) {
+      return exists(/databases/$(database)/documents/sharedSpaces/$(shareKey))
+        && get(/databases/$(database)/documents/sharedSpaces/$(shareKey)).data.ownerUid == request.auth.uid;
+    }
+
+    function isValidJourneyMap(j) {
+      return j is map
+        && j.keys().hasAll([
+          'startingWeight',
+          'goalWeight',
+          'lowestRecordedWeight',
+          'rewardedThresholds',
+          'totalStickers',
+          'ticketsFromStickers',
+          'ticketsFromWeight',
+          'spinsUsed',
+          'availableSpins',
+          'stickerLogs',
+          'weights',
+          'rewards',
+          'wonRewards',
+          'spinHistory',
+          'soundEnabled'
+        ])
+        && j.keys().hasOnly([
+          'startingWeight',
+          'goalWeight',
+          'lowestRecordedWeight',
+          'rewardedThresholds',
+          'totalStickers',
+          'ticketsFromStickers',
+          'ticketsFromWeight',
+          'spinsUsed',
+          'availableSpins',
+          'stickerLogs',
+          'weights',
+          'rewards',
+          'wonRewards',
+          'spinHistory',
+          'soundEnabled'
+        ])
+        && (j.startingWeight == null || (j.startingWeight is number && j.startingWeight >= 20 && j.startingWeight <= 300))
+        && (j.goalWeight == null || (j.goalWeight is number && j.goalWeight >= 20 && j.goalWeight <= 300))
+        && (j.lowestRecordedWeight == null || (j.lowestRecordedWeight is number && j.lowestRecordedWeight >= 20 && j.lowestRecordedWeight <= 300))
+        && j.rewardedThresholds is list
+        && j.rewardedThresholds.size() <= 200
+        && (j.rewardedThresholds.size() == 0 || j.rewardedThresholds[0] is number)
+        && j.totalStickers is int && j.totalStickers >= 0 && j.totalStickers <= 100000
+        && j.ticketsFromStickers is int && j.ticketsFromStickers >= 0 && j.ticketsFromStickers <= 10000
+        && j.ticketsFromWeight is int && j.ticketsFromWeight >= 0 && j.ticketsFromWeight <= 1000
+        && j.spinsUsed is int && j.spinsUsed >= 0 && j.spinsUsed <= 10000
+        && j.availableSpins is int && j.availableSpins >= 0 && j.availableSpins <= 10000
+        && j.stickerLogs is list
+        && j.stickerLogs.size() <= 500
+        && (j.stickerLogs.size() == 0 || j.stickerLogs[0] is map)
+        && j.weights is list
+        && j.weights.size() <= 500
+        && (j.weights.size() == 0 || j.weights[0] is map)
+        && j.rewards is list
+        && j.rewards.size() <= 50
+        && (j.rewards.size() == 0 || j.rewards[0] is map)
+        && j.wonRewards is list
+        && j.wonRewards.size() <= 200
+        && (j.wonRewards.size() == 0 || j.wonRewards[0] is map)
+        && j.spinHistory is list
+        && j.spinHistory.size() <= 500
+        && (j.spinHistory.size() == 0 || j.spinHistory[0] is map)
+        && j.soundEnabled is bool;
+    }
+
+    function isValidSharedSpace(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'displayLabel',
+          'hasOwnerEditPin',
+          'journey',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'displayLabel',
+          'hasOwnerEditPin',
+          'journey',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.displayLabel is string
+        && data.displayLabel.size() >= 1
+        && data.displayLabel.size() <= 80
+        && data.hasOwnerEditPin is bool
+        && isValidJourneyMap(data.journey)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOwnerLock(data) {
+      return data.keys().hasAll(['ownerUid', 'editPinHash', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'editPinHash', 'updatedAt'])
+        && data.ownerUid is string
+        && data.ownerUid.size() >= 1
+        && data.ownerUid.size() <= 128
+        && data.editPinHash is string
+        && data.editPinHash.size() == 64
+        && data.editPinHash.matches('^[a-f0-9]{64}$')
+        && data.updatedAt is timestamp;
+    }
+
+    match /sharedSpaces/{shareKey} {
+      // Single-document lookup by exact hashed 4-digit PIN only; listing is strictly blocked
+      allow get: if isValidShareKey(shareKey);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidShareKey(shareKey)
+        && isValidSharedSpace(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidShareKey(shareKey)
+        && isValidSharedSpace(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['journey', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayLabel', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['hasOwnerEditPin', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayLabel', 'hasOwnerEditPin', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayLabel', 'hasOwnerEditPin', 'journey', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidShareKey(shareKey)
+        && existing().ownerUid == request.auth.uid;
+
+      match /private/{docId} {
+        allow get: if isVerifiedUser()
+          && isValidShareKey(shareKey)
+          && isValidPrivateDocId(docId)
+          && isParentOwner(shareKey);
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidShareKey(shareKey)
+          && isValidPrivateDocId(docId)
+          && isValidOwnerLock(incoming())
+          && incoming().ownerUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && isParentOwner(shareKey);
+
+        allow update: if isVerifiedUser()
+          && isValidShareKey(shareKey)
+          && isValidPrivateDocId(docId)
+          && isValidOwnerLock(incoming())
+          && existing().ownerUid == request.auth.uid
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['editPinHash', 'updatedAt'])
+          && isParentOwner(shareKey);
+
+        allow delete: if isVerifiedUser()
+          && isValidShareKey(shareKey)
+          && isValidPrivateDocId(docId)
+          && existing().ownerUid == request.auth.uid
+          && isParentOwner(shareKey);
+      }
+    }
+  }
+}
