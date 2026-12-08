@@ -1,0 +1,6 @@
+{
+  "name": "FitSpin — Weight Loss & Reward Wheel",
+  "description": "A motivating weight loss and healthy meal tracker with a 15-slot sticker board, weight progress chart, and customizable reward wheel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
